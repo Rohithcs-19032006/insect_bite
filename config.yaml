@@ -1,0 +1,87 @@
+# ============================================================
+# Global Project Configuration
+# AI-Driven Insect Bite Identification & Classification
+# ============================================================
+
+project:
+  name: "Insect Bite AI Classifier"
+  version: "1.0.0"
+  description: "AI-based insect bite identification using ConvNeXt-Tiny"
+
+# ── Dataset ──────────────────────────────────────────────────
+dataset:
+  root: "datasets/bug_bite_images"
+  image_extensions: [".jpg", ".jpeg", ".png", ".bmp", ".webp"]
+  train_split: 0.70
+  val_split: 0.15
+  test_split: 0.15
+  random_seed: 42
+
+# ── Model ────────────────────────────────────────────────────
+model:
+  architecture: "convnext_tiny"          # final selected model
+  input_size: 224
+  num_classes: 8                         # updated from actual dataset scan
+  pretrained: true                       # ImageNet pretrained
+  scin_weights_path: null                # set path if SCIN weights are available
+  dropout: 0.5
+
+# ── Training ─────────────────────────────────────────────────
+training:
+  epochs: 50
+  batch_size: 32
+  learning_rate: 0.0001
+  weight_decay: 0.01
+  optimizer: "adamw"
+  scheduler: "cosine"
+  early_stopping_patience: 10
+  seed: 42
+  num_workers: 0                        # 0 = main-process loading (required on Windows CPU; avoids spawn overhead)
+  use_class_weights: true
+  checkpoint_dir: "models/checkpoints"
+  best_model_path: "models/best_model.pth"
+  save_every_n_epochs: 5
+
+# ── Temperature Scaling ──────────────────────────────────────
+calibration:
+  temperature_init: 1.5
+  max_iter: 50
+  lr: 0.01
+
+# ── Grad-CAM ─────────────────────────────────────────────────
+gradcam:
+  target_layer: "features.7.2"          # last ConvNeXt block
+  alpha: 0.5                            # heatmap overlay opacity
+  colormap: "jet"
+
+# ── Metadata Re-ranking ──────────────────────────────────────
+metadata:
+  max_adjustment: 0.15                  # maximum score adjustment (±15%)
+  min_visual_confidence: 0.40           # below this, metadata has more influence
+
+# ── API ──────────────────────────────────────────────────────
+api:
+  host: "0.0.0.0"
+  port: 8000
+  max_upload_size_mb: 10
+  allowed_extensions: ["jpg", "jpeg", "png", "bmp", "webp"]
+  cors_origins:
+    - "http://localhost:5173"
+    - "http://localhost:3000"
+  temp_upload_dir: "backend/uploads/temp"
+
+# ── Frontend ─────────────────────────────────────────────────
+frontend:
+  api_base_url: "http://localhost:8000"
+
+# ── Database ─────────────────────────────────────────────────
+database:
+  enabled: true
+  uri_env_var: "MONGODB_URI"            # loaded from .env
+  db_name: "insect_bite_ai"
+  collection_analyses: "analyses"
+
+# ── Logging ──────────────────────────────────────────────────
+logging:
+  level: "INFO"
+  file: "logs/app.log"
